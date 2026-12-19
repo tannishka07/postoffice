@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pocket Post Office</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --desk: #e9d9dc;           /* soft dusty pink desk */
+      --telegram-bg: #f6e7c4;    /* warm vintage telegram cream */
+      --cert-yellow: #f2dc79;    /* mustard yellow card accent */
+      --receipt-bg: #fbf9f4;     /* crisp receipt paper */
+      --red: #b83b2a;            /* classic telegram / postmark red */
+      --ink: #2a241f;
+      --olive: #879962;          /* olive postcard green */
+      --muted: #6e6257;
+      --airmail-blue: #3b6ea5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Courier Prime", monospace;
+      background-color: var(--desk);
+      background-image: radial-gradient(rgba(42,36,31,0.06) 1px, transparent 1px);
+      background-size: 16px 16px;
+      color: var(--ink);
+      padding: 28px 16px 60px;
+    }
+
+    .wrap { max-width: 800px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header .badge {
+      display: inline-block;
+      background: var(--cert-yellow);
+      border: 2px solid var(--ink);
+      padding: 3px 12px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      transform: rotate(-1.5deg);
+      margin-bottom: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 2.3rem;
+      letter-spacing: 3px;
+      color: var(--red);
+      text-transform: uppercase;
+    }
+    header p {
+      margin: 4px 0 0;
+      font-family: "Caveat", cursive;
+      font-size: 1.45rem;
+      color: var(--ink);
+    }
+
+    /* Olive Postcard Map Container */
+    .map-card {
+      background: var(--olive);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 24px;
+      box-shadow: 5px 5px 0 rgba(42,36,31,0.16);
+      position: relative;
+    }
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #fffdf5;
+      font-size: 0.8rem;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+      font-family: "IBM Plex Mono", monospace;
+    }
+    .map-inner {
+      background: #f4efe1;
+      border: 1.5px dashed rgba(42,36,31,0.35);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    svg { width: 100%; height: auto; display: block; }
+
+    /* Telegram Composer */
+    .telegram {
+      background: var(--telegram-bg);
+      border: 2px solid var(--red);
+      padding: 18px 20px 22px;
+      margin-bottom: 28px;
+      box-shadow: 6px 6px 0 rgba(42,36,31,0.14);
+      position: relative;
+    }
+    .telegram-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2.5px solid var(--red);
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .telegram-top .title {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: 4px;
+      color: var(--red);
+    }
+    .telegram-top .no {
+      font-size: 0.85rem;
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    /* Airmail stripe footer on telegram */
+    .airmail-bar {
+      height: 8px;
+      margin: 14px -20px -22px;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--red),
+        var(--red) 12px,
+        #fff 12px,
+        #fff 20px,
+        var(--airmail-blue) 20px,
+        var(--airmail-blue) 32px,
+        #fff 32px,
+        #fff 40px
+      );
+      border-top: 1.5px solid var(--ink);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 0.7fr;
+      border: 1.5px solid var(--red);
+      margin-bottom: 12px;
+      background: rgba(255,255,255,0.35);
+    }
+    .meta-cell {
+      padding: 6px 8px;
+      border-right: 1.5px solid var(--red);
+    }
+    .meta-cell:last-child { border-right: none; }
+    .meta-label {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 700;
+      color: var(--red);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .meta-cell input, .meta-cell select {
+      width: 100%;
+      border: none;
+      background: transparent;
+      font-family: "Courier Prime", monospace;
+      font-size: 0.92rem;
+      color: var(--ink);
+      outline: none;
+      padding: 2px 0;
+    }
+    .word-count {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+      padding-top: 2px;
+    }
+
+    .compose-body {
+      display: grid;
+      grid-template-columns: 1fr 142px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 620px) {
+      .compose-body { grid-template-columns: 1fr; }
+      .meta-grid { grid-template-columns: 1fr; }
+      .meta-cell { border-right: none; border-bottom: 1.5px solid var(--red); }
+      .meta-cell:last-child { border-bottom: none; }
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 128px;
+      border: 1.5px solid var(--red);
+      background: repeating-linear-gradient(
+        transparent,
+        transparent 27px,
+        rgba(184, 59, 42, 0.22) 28px
+      );
+      font-family: "Courier Prime", monospace;
+      font-size: 0.98rem;
+      line-height: 28px;
+      padding: 2px 10px;
+      color: var(--ink);
+      resize: vertical;
+      outline: none;
+    }
+
+    .stamp-box {
+      border: 1.5px dashed var(--red);
+      padding: 6px;
+      background: #fffdf8;
+      text-align: center;
+    }
+    canvas {
+      border: 1px solid #d9cbb8;
+      background: #fff;
+      cursor: crosshair;
+      touch-action: none;
+      display: block;
+      margin: 4px auto 6px;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.5px;
+      background: var(--red);
+      color: #fffdf8;
+      border: 2px solid var(--ink);
+      padding: 9px 16px;
+      cursor: pointer;
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 0.08s;
+    }
+    button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+    button.secondary {
+      background: var(--cert-yellow);
+      color: var(--ink);
+      padding: 4px 8px;
+      font-size: 0.72rem;
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    button.open-btn {
+      background: var(--olive);
+      color: #fff;
+      padding: 6px 12px;
+      font-size: 0.78rem;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Receipt-style Letters List */
+    .section-title {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin: 0 0 12px;
+      color: var(--ink);
+    }
+    .receipts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 18px;
+    }
+    .receipt {
+      background: var(--receipt-bg);
+      padding: 16px 14px 18px;
+      border-left: 1px solid rgba(42,36,31,0.12);
+      border-right: 1px solid rgba(42,36,31,0.12);
+      box-shadow: 0 4px 12px rgba(42,36,31,0.1);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      /* Jagged receipt edges */
+      clip-path: polygon(
+        0% 4px, 4% 0%, 8% 4px, 12% 0%, 16% 4px, 20% 0%, 24% 4px, 28% 0%, 32% 4px, 36% 0%, 40% 4px, 44% 0%, 48% 4px, 52% 0%, 56% 4px, 60% 0%, 64% 4px, 68% 0%, 72% 4px, 76% 0%, 80% 4px, 84% 0%, 88% 4px, 92% 0%, 96% 4px, 100% 0%,
+        100% calc(100% - 4px), 96% 100%, 92% calc(100% - 4px), 88% 100%, 84% calc(100% - 4px), 80% 100%, 76% calc(100% - 4px), 72% 100%, 68% calc(100% - 4px), 64% 100%, 60% calc(100% - 4px), 56% 100%, 52% calc(100% - 4px), 48% 100%, 44% calc(100% - 4px), 40% 100%, 36% calc(100% - 4px), 32% 100%, 28% calc(100% - 4px), 24% 100%, 20% calc(100% - 4px), 16% 100%, 12% calc(100% - 4px), 8% 100%, 4% calc(100% - 4px), 0% 100%
+      );
+    }
+    .receipt-head {
+      text-align: center;
+      border-bottom: 1.5px dashed var(--ink);
+      padding-bottom: 6px;
+    }
+    .receipt-head h4 {
+      margin: 0;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+    }
+    .receipt-head span { font-size: 0.72rem; color: var(--muted); }
+    .receipt-stamp-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .stamp-thumb {
+      width: 52px;
+      height: 52px;
+      border: 1px dashed var(--red);
+      background: #fff;
+      object-fit: contain;
+    }
+    .status-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-style: italic;
+      margin: 0;
+      flex: 1;
+    }
+    .letter-body {
+      background: var(--cert-yellow);
+      border: 1px solid var(--ink);
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+    }
+    .souvenir-pill {
+      display: inline-block;
+      background: #fff;
+      border: 1px solid var(--ink);
+      padding: 2px 7px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      transform: rotate(-1deg);
+    }
+    .barcode {
+      height: 22px;
+      margin-top: auto;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--ink),
+        var(--ink) 2px,
+        transparent 2px,
+        transparent 4px,
+        var(--ink) 4px,
+        var(--ink) 5px,
+        transparent 5px,
+        transparent 8px,
+        var(--ink) 8px,
+        var(--ink) 11px,
+        transparent 11px,
+        transparent 13px
+      );
+      opacity: 0.85;
+    }
+    .progress-bar {
+      height: 6px;
+      background: #e2dacd;
+      border: 1px solid var(--ink);
+      overflow: hidden;
+    }
+    .progress-fill { height: 100%; background: var(--red); transition: width 0.5s; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge">SNAIL MAIL DEPT. · EST. 2026</div>
+      <h1>Pocket Post Office</h1>
+      <p>write today, seal with a doodle, open someday</p>
+    </header>
+
+    <!-- Olive Postcard Route Map -->
+    <div class="map-card">
+      <div class="map-header">
+        <span>POSTCARD · TRANSIT MAP</span>
+        <span>ROUTE Nº 04</span>
+      </div>
+      <div class="map-inner">
+        <svg id="townMap" viewBox="0 0 700 185">
+          <text x="26" y="122" font-size="30">🏡</text>
+          <text x="190" y="78" font-size="22">🍄</text>
+          <text x="345" y="148" font-size="24">🌲</text>
+          <text x="480" y="76" font-size="22">🌼</text>
+          <text x="632" y="118" font-size="32">📮</text>
+
+          <path id="snailPath"
+            d="M 65 116 C 160 116, 175 84, 260 100 C 340 116, 380 142, 460 100 C 530 68, 580 108, 632 112"
+            fill="none"
+            stroke="#b83b2a"
+            stroke-width="3"
+            stroke-dasharray="7 7"
+            stroke-linecap="round"
+          />
+          <g id="snailsLayer"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Vintage Telegram Composer -->
+    <div class="telegram">
+      <div class="telegram-top">
+        <span class="title">TELEGRAM</span>
+        <span class="no">FORM Nº 1884 · FUTURE DELIVERY</span>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-cell">
+          <span class="meta-label">Subject / Heading</span>
+          <input id="title" type="text" placeholder="e.g. RAINY TUESDAY NOTE" />
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">Delivery Time</span>
+          <select id="delay">
+            <option value="30">Express Snail (30 sec test)</option>
+            <option value="3600">1 Hour</option>
+            <option value="86400">1 Day</option>
+            <option value="604800">1 Week</option>
+            <option value="2592000">1 Month</option>
+          </select>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-label">Word Count</span>
+          <div id="wordCount" class="word-count">0</div>
+        </div>
+      </div>
+
+      <div class="compose-body">
+        <textarea id="body" placeholder="DEAR FUTURE ME STOP
+HOPE YOU STILL LIKE YOUR COFFEE HOT STOP" oninput="updateWordCount()"></textarea>
+        <div class="stamp-box">
+          <span class="meta-label">Doodle Stamp</span>
+          <canvas id="stampCanvas" width="116" height="116"></canvas>
+          <button class="secondary" style="width:100%;" onclick="clearStamp()">CLEAR</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <span style="font-size:0.74rem; color:var(--red);">* SEALED SERVER-SIDE UNTIL ARRIVAL</span>
+        <button onclick="sendLetter()">SEAL & DISPATCH SNAIL</button>
+      </div>
+      <div class="airmail-bar"></div>
+    </div>
+
+    <!-- Receipt Archive -->
+    <h3 class="section-title">Dispatch Receipts & Delivered Mail</h3>
+    <div id="lettersList" class="receipts-grid"></div>
+  </div>
+
+  <script>
+    function updateWordCount() {
+      const txt = document.getElementById("body").value.trim();
+      const count = txt ? txt.split(/\s+/).length : 0;
+      document.getElementById("wordCount").textContent = count;
+    }
+
+    // Doodle Stamp Canvas
+    const canvas = document.getElementById("stampCanvas");
+    const ctx = canvas.getContext("2d");
+    ctx.strokeStyle = "#b83b2a";
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    let drawing = false;
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    }
+    canvas.addEventListener("pointerdown", (e) => {
+      drawing = true;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      const p = getPos(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+    window.addEventListener("pointerup", () => { drawing = false; });
+
+    function clearStamp() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    async function sendLetter() {
+      const title = document.getElementById("title").value.trim();
+      const body = document.getElementById("body").value.trim();
+      const delay_seconds = parseInt(document.getElementById("delay").value, 10);
+      if (!title || !body) {
+        alert("Write a subject and message before dispatching your snail!");
+        return;
+      }
+      const stamp_data = canvas.toDataURL("image/png");
+      const res = await fetch("/api/letters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, body, stamp_data, delay_seconds }),
+      });
+      if (res.ok) {
+        document.getElementById("title").value = "";
+        document.getElementById("body").value = "";
+        updateWordCount();
+        clearStamp();
+        loadLetters();
+      }
+    }
+
+    async function openLetter(id) {
+      const res = await fetch(`/api/letters/${id}/open`, { method: "POST" });
+      if (res.ok) loadLetters();
+    }
+
+    async function loadLetters() {
+      const res = await fetch("/api/letters");
+      const letters = await res.json();
+      const list = document.getElementById("lettersList");
+      const snailsLayer = document.getElementById("snailsLayer");
+      const path = document.getElementById("snailPath");
+      const pathLen = path.getTotalLength();
+
+      snailsLayer.innerHTML = "";
+
+      if (!letters.length) {
+        list.innerHTML = `<p style="color:var(--muted); font-style:italic;">No dispatch receipts yet. Your snail is waiting at the counter.</p>`;
+        return;
+      }
+
+      list.innerHTML = letters.map((l) => {
+        const pt = path.getPointAtLength(l.progress * pathLen);
+        if (!l.opened) {
+          snailsLayer.innerHTML += `
+            <text x="${pt.x}" y="${pt.y + 6}" font-size="22" text-anchor="middle">
+              <title>${escapeHtml(l.title)} — ${escapeHtml(l.status_note)}</title>
+              🐌
+            </text>`;
+        }
+
+        const pct = Math.round(l.progress * 100);
+        const deliverStr = new Date(l.deliver_at).toLocaleString();
+        return `
+          <div class="receipt">
+            <div class="receipt-head">
+              <h4>${escapeHtml(l.title)}</h4>
+              <span>RECEIPT Nº ${String(l.id).padStart(3, "0")} · ${deliverStr}</span>
+            </div>
+            <div class="receipt-stamp-row">
+              ${l.stamp_data ? `<img class="stamp-thumb" src="${l.stamp_data}" alt="stamp" />` : ""}
+              <p class="status-note">${escapeHtml(l.status_note)}</p>
+            </div>
+            ${!l.opened ? `
+              <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+              <button class="open-btn" ${l.delivered ? "" : "disabled"} onclick="openLetter(${l.id})">
+                ${l.delivered ? "BREAK SEAL & OPEN" : `IN TRANSIT · ${pct}%`}
+              </button>
+            ` : `
+              <div class="letter-body">${escapeHtml(l.body)}</div>
+              ${l.souvenir ? `<div><span class="souvenir-pill">FOUND: ${l.souvenir.emoji} ${escapeHtml(l.souvenir.name)}</span></div>` : ""}
+            `}
+            <div class="barcode"></div>
+          </div>`;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    loadLetters();
+    setInterval(loadLetters, 3000);
+  </script>
+</body>
+</html>
