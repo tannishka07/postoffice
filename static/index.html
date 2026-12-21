@@ -472,26 +472,49 @@ HOPE YOU STILL LIKE YOUR COFFEE HOT STOP" oninput="updateWordCount()"></textarea
 
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: clientX - rect.left, y: clientY - rect.top };
+      // Convert screen coordinates to the canvas's internal drawing coordinates.
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
     }
+
     canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
       drawing = true;
+      canvas.setPointerCapture(e.pointerId);
       const p = getPos(e);
+      // A small dot makes taps work too, not just long strokes.
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
       ctx.beginPath();
       ctx.moveTo(p.x, p.y);
     });
+
     canvas.addEventListener("pointermove", (e) => {
       if (!drawing) return;
+      e.preventDefault();
       const p = getPos(e);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
     });
-    window.addEventListener("pointerup", () => { drawing = false; });
+
+    function stopDrawing() {
+      drawing = false;
+      ctx.beginPath();
+    }
+    canvas.addEventListener("pointerup", stopDrawing);
+    canvas.addEventListener("pointercancel", stopDrawing);
+    canvas.addEventListener("lostpointercapture", stopDrawing);
+    window.addEventListener("blur", stopDrawing);
 
     function clearStamp() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.beginPath();
     }
 
     async function sendLetter() {
