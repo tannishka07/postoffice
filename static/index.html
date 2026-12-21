@@ -466,55 +466,66 @@ HOPE YOU STILL LIKE YOUR COFFEE HOT STOP" oninput="updateWordCount()"></textarea
     const canvas = document.getElementById("stampCanvas");
     const ctx = canvas.getContext("2d");
     ctx.strokeStyle = "#b83b2a";
+    ctx.fillStyle = "#b83b2a";
     ctx.lineWidth = 3;
     ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     let drawing = false;
+    let lastPoint = null;
 
     function getPos(e) {
       const rect = canvas.getBoundingClientRect();
-      // Convert screen coordinates to the canvas's internal drawing coordinates.
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
+      if (!rect.width || !rect.height) return { x: 0, y: 0 };
       return {
-        x: (e.clientX - rect.left) * scaleX,
-        y: (e.clientY - rect.top) * scaleY
+        x: Math.max(0, Math.min(canvas.width, (e.clientX - rect.left) * canvas.width / rect.width)),
+        y: Math.max(0, Math.min(canvas.height, (e.clientY - rect.top) * canvas.height / rect.height))
       };
     }
 
-    canvas.addEventListener("pointerdown", (e) => {
+    function startDrawing(e) {
       e.preventDefault();
       drawing = true;
-      canvas.setPointerCapture(e.pointerId);
-      const p = getPos(e);
-      // A small dot makes taps work too, not just long strokes.
+      lastPoint = getPos(e);
+      // Pointer capture keeps the stroke active if the pointer briefly leaves the canvas.
+      try {
+        if (canvas.setPointerCapture && e.pointerId !== undefined) {
+          canvas.setPointerCapture(e.pointerId);
+        }
+      } catch (_) {
+        // Drawing should still work even if pointer capture is unavailable.
+      }
       ctx.beginPath();
-      ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
-      ctx.fillStyle = ctx.strokeStyle;
+      ctx.arc(lastPoint.x, lastPoint.y, ctx.lineWidth / 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    });
+    }
 
-    canvas.addEventListener("pointermove", (e) => {
-      if (!drawing) return;
+    function draw(e) {
+      if (!drawing || !lastPoint) return;
       e.preventDefault();
-      const p = getPos(e);
-      ctx.lineTo(p.x, p.y);
+      const point = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(lastPoint.x, lastPoint.y);
+      ctx.lineTo(point.x, point.y);
       ctx.stroke();
-    });
+      lastPoint = point;
+    }
 
     function stopDrawing() {
       drawing = false;
+      lastPoint = null;
       ctx.beginPath();
     }
+
+    canvas.addEventListener("pointerdown", startDrawing);
+    canvas.addEventListener("pointermove", draw);
     canvas.addEventListener("pointerup", stopDrawing);
     canvas.addEventListener("pointercancel", stopDrawing);
     canvas.addEventListener("lostpointercapture", stopDrawing);
     window.addEventListener("blur", stopDrawing);
 
     function clearStamp() {
+      stopDrawing();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.beginPath();
     }
 
     async function sendLetter() {
