@@ -92,6 +92,16 @@
     }
     svg { width: 100%; height: auto; display: block; }
 
+    /* Choose a postcard destination */
+    .postcard-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:0 0 22px; }
+    .postcard-choice { min-height:150px; padding:18px; text-align:left; color:var(--ink); background:#fffdf8; border:2px dashed var(--ink); box-shadow:4px 4px 0 rgba(42,36,31,.14); display:flex; flex-direction:column; justify-content:space-between; gap:10px; }
+    .postcard-choice .postcard-icon { font-size:2rem; }
+    .postcard-choice strong { display:block; font-family:"IBM Plex Mono",monospace; font-size:1rem; color:var(--red); letter-spacing:1px; }
+    .postcard-choice small { display:block; font-family:"Courier Prime",monospace; font-size:.82rem; line-height:1.4; font-weight:400; }
+    .postcard-choice[aria-pressed="true"] { background:var(--cert-yellow); border-style:solid; transform:translateY(-2px) rotate(-.5deg); box-shadow:5px 6px 0 rgba(42,36,31,.2); }
+    .postcard-choice[aria-pressed="true"]::after { content:"✓ SELECTED"; align-self:flex-end; font-family:"IBM Plex Mono",monospace; font-size:.65rem; letter-spacing:1px; }
+    @media (max-width:520px) { .postcard-choices { grid-template-columns:1fr; } .postcard-choice { min-height:125px; } }
+
     /* Telegram Composer */
     .telegram {
       background: var(--telegram-bg);
@@ -405,13 +415,26 @@
       </div>
     </div>
 
+    <!-- Pick where your postcard is headed -->
+    <section aria-label="Choose a postcard" class="postcard-choices">
+      <button type="button" class="postcard-choice" id="friendsPostcard" aria-pressed="false" onclick="selectPostcard('friends')">
+        <span class="postcard-icon">💌</span>
+        <span><strong>FOR FRIENDS</strong><small>A little note for your favourite people. Send a memory, a thank-you, or just a hello.</small></span>
+      </button>
+      <button type="button" class="postcard-choice" id="futurePostcard" aria-pressed="true" onclick="selectPostcard('future_self')">
+        <span class="postcard-icon">🌙</span>
+        <span><strong>FOR FUTURE ME</strong><small>Leave a message for the person you're becoming. Open it when your snail arrives.</small></span>
+      </button>
+    </section>
+
     <!-- Vintage Telegram Composer -->
     <div class="telegram">
       <div class="telegram-top">
-        <span class="title">TELEGRAM</span>
+        <span class="title" id="composerTitle">TELEGRAM</span>
         <span class="no">FORM Nº 1884 · FUTURE DELIVERY</span>
       </div>
 
+      <p id="postcardHint" style="margin:0 0 12px; font-family:'Caveat',cursive; font-size:1.25rem;">A note to your future self, sealed until delivery.</p>
       <div class="meta-grid">
         <div class="meta-cell">
           <span class="meta-label">Subject / Heading</span>
@@ -456,6 +479,23 @@ HOPE YOU STILL LIKE YOUR COFFEE HOT STOP" oninput="updateWordCount()"></textarea
   </div>
 
   <script>
+    let selectedPostcard = "future_self";
+
+    function selectPostcard(type) {
+      selectedPostcard = type;
+      const friendsSelected = type === "friends";
+      document.getElementById("friendsPostcard").setAttribute("aria-pressed", String(friendsSelected));
+      document.getElementById("futurePostcard").setAttribute("aria-pressed", String(!friendsSelected));
+      document.getElementById("composerTitle").textContent = friendsSelected ? "FRIENDS MAIL" : "FUTURE ME";
+      document.getElementById("postcardHint").textContent = friendsSelected
+        ? "A little something for someone who makes life better."
+        : "A note to your future self, sealed until delivery.";
+      document.getElementById("body").placeholder = friendsSelected
+        ? "DEAR FRIEND,\\nJUST A LITTLE NOTE TO SAY..."
+        : "DEAR FUTURE ME,\\nI HOPE YOU REMEMBER...";
+      document.getElementById("title").placeholder = friendsSelected ? "e.g. A NOTE FOR YOU" : "e.g. RAINY TUESDAY NOTE";
+    }
+
     function updateWordCount() {
       const txt = document.getElementById("body").value.trim();
       const count = txt ? txt.split(/\s+/).length : 0;
@@ -540,7 +580,7 @@ HOPE YOU STILL LIKE YOUR COFFEE HOT STOP" oninput="updateWordCount()"></textarea
       const res = await fetch("/api/letters", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, body, stamp_data, delay_seconds }),
+        body: JSON.stringify({ title, body, stamp_data, delay_seconds, recipient_type: selectedPostcard }),
       });
       if (res.ok) {
         document.getElementById("title").value = "";
@@ -587,7 +627,7 @@ HOPE YOU STILL LIKE YOUR COFFEE HOT STOP" oninput="updateWordCount()"></textarea
           <div class="receipt">
             <div class="receipt-head">
               <h4>${escapeHtml(l.title)}</h4>
-              <span>RECEIPT Nº ${String(l.id).padStart(3, "0")} · ${deliverStr}</span>
+              <span>${l.recipient_type === "friends" ? "FRIENDS POSTCARD" : "FUTURE SELF POSTCARD"} · RECEIPT Nº ${String(l.id).padStart(3, "0")} · ${deliverStr}</span>
             </div>
             <div class="receipt-stamp-row">
               ${l.stamp_data ? `<img class="stamp-thumb" src="${l.stamp_data}" alt="stamp" />` : ""}
