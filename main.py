@@ -49,6 +49,9 @@ def init_db():
             )
             """
         )
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(letters)").fetchall()}
+        if "recipient_type" not in columns:
+            conn.execute("ALTER TABLE letters ADD COLUMN recipient_type TEXT NOT NULL DEFAULT 'future_self'")
         conn.commit()
 
 
@@ -60,6 +63,7 @@ class LetterCreate(BaseModel):
     body: str
     stamp_data: Optional[str] = None
     delay_seconds: int  # Use 30 or 60 for testing, 86400 for 1 day, etc.
+    recipient_type: str = "future_self"
 
 
 def get_snail_status(letter_id: int, progress: float, delivered: bool, opened: bool) -> str:
@@ -81,6 +85,8 @@ def serve_home():
 def send_letter(payload: LetterCreate):
     if not payload.title.strip() or not payload.body.strip():
         raise HTTPException(status_code=400, detail="Title and message cannot be empty.")
+    if payload.recipient_type not in {"friends", "future_self"}:
+        raise HTTPException(status_code=400, detail="Choose a valid postcard type.")
 
     now = datetime.now(timezone.utc)
     deliver_at = now + timedelta(seconds=max(10, payload.delay_seconds))
@@ -88,8 +94,8 @@ def send_letter(payload: LetterCreate):
     with sqlite3.connect(DB_PATH) as conn:
         cur = conn.execute(
             """
-            INSERT INTO letters (title, body, stamp_data, sent_at, deliver_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO letters (title, body, stamp_data, sent_at, deliver_at, recipient_type)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.title.strip(),
@@ -97,6 +103,7 @@ def send_letter(payload: LetterCreate):
                 payload.stamp_data,
                 now.isoformat(),
                 deliver_at.isoformat(),
+                payload.recipient_type,
             ),
         )
         conn.commit()
@@ -127,6 +134,7 @@ def list_letters():
             {
                 "id": row["id"],
                 "title": row["title"],
+                "recipient_type": row["recipient_type"],
                 "stamp_data": row["stamp_data"],
                 "sent_at": row["sent_at"],
                 "deliver_at": row["deliver_at"],
